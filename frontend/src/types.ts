@@ -1,17 +1,19 @@
-export type Review = {
-  id: string
-  author: string
-  rating: number
-  title: string
-  body: string
-  date: string
-}
-
-export type Product = {
+export type RM = {
   id: string
   name: string
-  category: string
-  image: string
-  averageRating: number
-  reviewCount: number
+  department: string
+}
+
+export type Employee = {
+  id: string
+  name: string
+  role: string
+}
+
+export type Remark = {
+  id: string
+  employeeId: string
+  date: string
+  score: number
+  text: string
 }
