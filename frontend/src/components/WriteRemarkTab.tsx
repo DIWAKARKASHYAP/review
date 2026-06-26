@@ -1,12 +1,13 @@
-import { EMPLOYEES } from '../data'
-import type { Remark } from '../types'
+import type { Employee, Remark } from '../types'
 
 type WriteRemarkTabProps = {
+  employees: Employee[]
   selectedDate: string
   selectedEmployeeId: string
   score: number
   text: string
   existingRemark?: Remark
+  saving?: boolean
   onDateChange: (date: string) => void
   onEmployeeChange: (id: string) => void
   onScoreChange: (score: number) => void
@@ -15,18 +16,20 @@ type WriteRemarkTabProps = {
 }
 
 export default function WriteRemarkTab({
+  employees,
   selectedDate,
   selectedEmployeeId,
   score,
   text,
   existingRemark,
+  saving = false,
   onDateChange,
   onEmployeeChange,
   onScoreChange,
   onTextChange,
   onSave,
 }: WriteRemarkTabProps) {
-  const selectedEmployee = EMPLOYEES.find((e) => e.id === selectedEmployeeId)!
+  const selectedEmployee = employees.find((e) => e.id === selectedEmployeeId)
 
   return (
     <form
@@ -53,7 +56,7 @@ export default function WriteRemarkTab({
             onChange={(e) => onEmployeeChange(e.target.value)}
             className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
           >
-            {EMPLOYEES.map((emp) => (
+            {employees.map((emp) => (
               <option key={emp.id} value={emp.id}>
                 {emp.name} — {emp.role}
               </option>
@@ -79,7 +82,7 @@ export default function WriteRemarkTab({
             value={text}
             onChange={(e) => onTextChange(e.target.value)}
             rows={4}
-            placeholder={`Write remark for ${selectedEmployee.name}...`}
+            placeholder={`Write remark for ${selectedEmployee?.name ?? 'employee'}...`}
             className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
             required
           />
@@ -87,9 +90,10 @@ export default function WriteRemarkTab({
 
         <button
           type="submit"
-          className="w-full rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          disabled={saving}
+          className="w-full rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
         >
-          {existingRemark ? 'Update remark' : 'Save remark'}
+          {saving ? 'Saving...' : existingRemark ? 'Update remark' : 'Save remark'}
         </button>
       </div>
     </form>

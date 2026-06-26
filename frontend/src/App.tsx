@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { fetchEmployees, fetchRM, fetchRemarks, saveRemark } from './api'
 import EmployeeGraph from './components/EmployeeGraph'
 import ViewByDateTab from './components/ViewByDateTab'
 import WriteRemarkTab from './components/WriteRemarkTab'
-import { CURRENT_RM, EMPLOYEES, STATIC_REMARKS } from './data'
-import type { Remark } from './types'
+import type { Employee, Remark, RM } from './types'
 
 type Tab = 'write' | 'view' | 'graph'
 
@@ -15,11 +15,41 @@ const TABS: { id: Tab; label: string }[] = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('view')
-  const [remarks, setRemarks] = useState<Remark[]>(STATIC_REMARKS)
+  const [rm, setRm] = useState<RM | null>(null)
+  const [employees, setEmployees] = useState<Employee[]>([])
+  const [remarks, setRemarks] = useState<Remark[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
   const [selectedDate, setSelectedDate] = useState('2026-06-20')
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState(EMPLOYEES[0].id)
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState('')
   const [score, setScore] = useState(4)
   const [text, setText] = useState('')
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        setLoading(true)
+        setError('')
+        const [rmData, employeeData, remarkData] = await Promise.all([
+          fetchRM(),
+          fetchEmployees(),
+          fetchRemarks(),
+        ])
+        setRm(rmData)
+        setEmployees(employeeData)
+        setRemarks(remarkData)
+        setSelectedEmployeeId(employeeData[0]?.id ?? '')
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load data')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadData()
+  }, [])
 
   const existingRemark = useMemo(
     () =>
@@ -37,32 +67,44 @@ export default function App() {
     setText(found?.text ?? '')
   }, [remarks, selectedEmployeeId, selectedDate])
 
-  function handleSave(e: React.FormEvent) {
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault()
-    if (!text.trim()) return
+    if (!text.trim() || !selectedEmployeeId) return
 
-    setRemarks((prev) => {
-      const index = prev.findIndex(
-        (r) => r.employeeId === selectedEmployeeId && r.date === selectedDate,
-      )
+    try {
+      setSaving(true)
+      setError('')
+      const saved = await saveRemark({
+        employeeId: selectedEmployeeId,
+        date: selectedDate,
+        score,
+        text: text.trim(),
+      })
 
-      if (index >= 0) {
-        const updated = [...prev]
-        updated[index] = { ...updated[index], score, text: text.trim() }
-        return updated
-      }
+      setRemarks((prev) => {
+        const index = prev.findIndex(
+          (r) => r.employeeId === selectedEmployeeId && r.date === selectedDate,
+        )
+        if (index >= 0) {
+          const updated = [...prev]
+          updated[index] = saved
+          return updated
+        }
+        return [saved, ...prev]
+      })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save remark')
+    } finally {
+      setSaving(false)
+    }
+  }
 
-      return [
-        ...prev,
-        {
-          id: `r${Date.now()}`,
-          employeeId: selectedEmployeeId,
-          date: selectedDate,
-          score,
-          text: text.trim(),
-        },
-      ]
-    })
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-100 text-gray-600">
+        Loading...
+      </div>
+    )
   }
 
   return (
@@ -71,9 +113,15 @@ export default function App() {
         <header className="rounded-lg border border-gray-200 bg-white p-4">
           <h1 className="text-xl font-bold text-gray-900">Employee Remark System</h1>
           <p className="mt-1 text-sm text-gray-600">
-            RM: {CURRENT_RM.name} · {CURRENT_RM.department}
+            RM: {rm?.name ?? '—'} · {rm?.department ?? '—'}
           </p>
         </header>
+
+        {error && (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
 
         <div className="rounded-lg border border-gray-200 bg-white p-1">
           <nav className="flex gap-1">
@@ -96,11 +144,13 @@ export default function App() {
 
         {activeTab === 'write' && (
           <WriteRemarkTab
+            employees={employees}
             selectedDate={selectedDate}
             selectedEmployeeId={selectedEmployeeId}
             score={score}
             text={text}
             existingRemark={existingRemark}
+            saving={saving}
             onDateChange={setSelectedDate}
             onEmployeeChange={setSelectedEmployeeId}
             onScoreChange={setScore}
@@ -109,9 +159,13 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'view' && <ViewByDateTab remarks={remarks} />}
+        {activeTab === 'view' && (
+          <ViewByDateTab employees={employees} remarks={remarks} />
+        )}
 
-        {activeTab === 'graph' && <EmployeeGraph remarks={remarks} />}
+        {activeTab === 'graph' && (
+          <EmployeeGraph employees={employees} remarks={remarks} />
+        )}
       </div>
     </div>
   )

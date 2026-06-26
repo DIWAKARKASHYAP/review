@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { EMPLOYEES } from '../data'
-import type { Remark } from '../types'
+import type { Employee, Remark } from '../types'
 
 type ViewByDateTabProps = {
+  employees: Employee[]
   remarks: Remark[]
 }
 
-export default function ViewByDateTab({ remarks }: ViewByDateTabProps) {
+export default function ViewByDateTab({ employees, remarks }: ViewByDateTabProps) {
   const [viewDate, setViewDate] = useState('2026-06-20')
 
   const remarksForDate = useMemo(
@@ -14,7 +14,7 @@ export default function ViewByDateTab({ remarks }: ViewByDateTabProps) {
     [remarks, viewDate],
   )
 
-  const employeesWithoutRemark = EMPLOYEES.filter(
+  const employeesWithoutRemark = employees.filter(
     (emp) => !remarksForDate.some((r) => r.employeeId === emp.id),
   )
 
@@ -44,7 +44,7 @@ export default function ViewByDateTab({ remarks }: ViewByDateTabProps) {
       ) : (
         <ul className="space-y-3">
           {remarksForDate.map((remark) => {
-            const employee = EMPLOYEES.find((e) => e.id === remark.employeeId)
+            const employee = employees.find((e) => e.id === remark.employeeId)
             return (
               <li
                 key={remark.id}

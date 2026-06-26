@@ -9,10 +9,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { EMPLOYEES, EMPLOYEE_COLORS, EMPLOYEE_GRAPH_SCORES, GRAPH_DATES } from '../data'
-import type { Remark } from '../types'
+import { EMPLOYEE_COLORS, EMPLOYEE_GRAPH_SCORES, GRAPH_DATES } from '../data'
+import type { Employee, Remark } from '../types'
 
 type EmployeeGraphProps = {
+  employees: Employee[]
   remarks: Remark[]
 }
 
@@ -74,7 +75,7 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   )
 }
 
-export default function EmployeeGraph({ remarks }: EmployeeGraphProps) {
+export default function EmployeeGraph({ employees, remarks }: EmployeeGraphProps) {
   const chartData = useMemo<ChartPoint[]>(() => {
     return GRAPH_DATES.map((fullDate, i) => {
       const point: ChartPoint = {
@@ -84,19 +85,19 @@ export default function EmployeeGraph({ remarks }: EmployeeGraphProps) {
       }
 
       let sum = 0
-      for (const employee of EMPLOYEES) {
+      for (const employee of employees) {
         const score = getScore(remarks, employee.id, fullDate, i)
         point[employee.id] = score
         sum += score
       }
-      point.average = Math.round((sum / EMPLOYEES.length) * 10) / 10
+      point.average = Math.round((sum / employees.length) * 10) / 10
 
       return point
     })
-  }, [remarks])
+  }, [remarks, employees])
 
   const employeeAverages = useMemo(() => {
-    return EMPLOYEES.map((employee) => {
+    return employees.map((employee) => {
       const scores = chartData.map((d) => d[employee.id] as number)
       const avg = scores.reduce((a, b) => a + b, 0) / scores.length
       return {
@@ -104,7 +105,7 @@ export default function EmployeeGraph({ remarks }: EmployeeGraphProps) {
         average: Math.round(avg * 10) / 10,
       }
     })
-  }, [chartData])
+  }, [chartData, employees])
 
   const teamAverage = useMemo(() => {
     const sum = employeeAverages.reduce((acc, e) => acc + e.average, 0)
@@ -160,7 +161,7 @@ export default function EmployeeGraph({ remarks }: EmployeeGraphProps) {
             <Tooltip content={<CustomTooltip />} />
             <Legend />
 
-            {EMPLOYEES.map((employee) => (
+            {employees.map((employee) => (
               <Line
                 key={employee.id}
                 type="monotone"

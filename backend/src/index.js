@@ -1,0 +1,31 @@
+import cors from 'cors'
+import dotenv from 'dotenv'
+import express from 'express'
+import { connectDB } from './config/db.js'
+import apiRoutes from './routes/index.js'
+import { seedDatabase } from './seed/seedData.js'
+
+dotenv.config()
+
+const app = express()
+const PORT = process.env.PORT || 5000
+
+app.use(cors())
+app.use(express.json())
+app.use('/api', apiRoutes)
+
+async function startServer() {
+  try {
+    await connectDB()
+    await seedDatabase()
+
+    app.listen(PORT, () => {
+      console.log(`Server running on http://localhost:${PORT}`)
+    })
+  } catch (error) {
+    console.error('Failed to start server:', error.message)
+    process.exit(1)
+  }
+}
+
+startServer()
