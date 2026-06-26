@@ -1,21 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import EmployeeGraph from './components/EmployeeGraph'
+import ViewByDateTab from './components/ViewByDateTab'
+import WriteRemarkTab from './components/WriteRemarkTab'
 import { CURRENT_RM, EMPLOYEES, STATIC_REMARKS } from './data'
 import type { Remark } from './types'
 
+type Tab = 'write' | 'view' | 'graph'
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'write', label: 'Write Remark' },
+  { id: 'view', label: 'View by Date' },
+  { id: 'graph', label: 'Graph' },
+]
+
 export default function App() {
+  const [activeTab, setActiveTab] = useState<Tab>('view')
   const [remarks, setRemarks] = useState<Remark[]>(STATIC_REMARKS)
   const [selectedDate, setSelectedDate] = useState('2026-06-20')
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(EMPLOYEES[0].id)
   const [score, setScore] = useState(4)
   const [text, setText] = useState('')
-
-  const selectedEmployee = EMPLOYEES.find((e) => e.id === selectedEmployeeId)!
-
-  const remarksForDate = useMemo(
-    () => remarks.filter((r) => r.date === selectedDate),
-    [remarks, selectedDate],
-  )
 
   const existingRemark = useMemo(
     () =>
@@ -71,106 +75,43 @@ export default function App() {
           </p>
         </header>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <form
-            onSubmit={handleSave}
-            className="rounded-lg border border-gray-200 bg-white p-4"
-          >
-            <h2 className="mb-4 text-lg font-semibold text-gray-800">Write remark</h2>
-
-            <div className="space-y-3">
-              <div>
-                <label className="mb-1 block text-sm text-gray-600">Date</label>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm text-gray-600">Employee</label>
-                <select
-                  value={selectedEmployeeId}
-                  onChange={(e) => setSelectedEmployeeId(e.target.value)}
-                  className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
-                >
-                  {EMPLOYEES.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.name} — {emp.role}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm text-gray-600">
-                  Score (1–5)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={5}
-                  value={score}
-                  onChange={(e) => setScore(Number(e.target.value))}
-                  className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm text-gray-600">Remark</label>
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  rows={4}
-                  placeholder={`Write remark for ${selectedEmployee.name}...`}
-                  className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
-                  required
-                />
-              </div>
-
+        <div className="rounded-lg border border-gray-200 bg-white p-1">
+          <nav className="flex gap-1">
+            {TABS.map((tab) => (
               <button
-                type="submit"
-                className="w-full rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+                  activeTab === tab.id
+                    ? 'bg-blue-600 text-white'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
               >
-                {existingRemark ? 'Update remark' : 'Save remark'}
+                {tab.label}
               </button>
-            </div>
-          </form>
-
-          <div className="rounded-lg border border-gray-200 bg-white p-4">
-            <h2 className="mb-4 text-lg font-semibold text-gray-800">
-              Remarks on {selectedDate}
-            </h2>
-
-            {remarksForDate.length === 0 ? (
-              <p className="text-sm text-gray-500">No remarks for this date.</p>
-            ) : (
-              <ul className="space-y-3">
-                {remarksForDate.map((remark) => {
-                  const employee = EMPLOYEES.find((e) => e.id === remark.employeeId)
-                  return (
-                    <li
-                      key={remark.id}
-                      className="rounded border border-gray-100 bg-gray-50 p-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="font-medium text-gray-800">{employee?.name}</p>
-                        <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
-                          Score: {remark.score}/5
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm text-gray-600">{remark.text}</p>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </div>
+            ))}
+          </nav>
         </div>
 
-        <EmployeeGraph remarks={remarks} />
+        {activeTab === 'write' && (
+          <WriteRemarkTab
+            selectedDate={selectedDate}
+            selectedEmployeeId={selectedEmployeeId}
+            score={score}
+            text={text}
+            existingRemark={existingRemark}
+            onDateChange={setSelectedDate}
+            onEmployeeChange={setSelectedEmployeeId}
+            onScoreChange={setScore}
+            onTextChange={setText}
+            onSave={handleSave}
+          />
+        )}
+
+        {activeTab === 'view' && <ViewByDateTab remarks={remarks} />}
+
+        {activeTab === 'graph' && <EmployeeGraph remarks={remarks} />}
       </div>
     </div>
   )
